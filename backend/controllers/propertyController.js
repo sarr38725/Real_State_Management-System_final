@@ -4,7 +4,47 @@ const db = require('../config/database');
 // GET /api/properties
 const getAllProperties = async (req, res) => {
   try {
-    const [props] = await db.query('SELECT * FROM properties');
+    const { property_type, city, min_price, max_price, status, bedrooms, featured } = req.query;
+
+    let query = 'SELECT * FROM properties WHERE 1=1';
+    const params = [];
+
+    if (property_type) {
+      query += ' AND property_type = ?';
+      params.push(property_type);
+    }
+
+    if (city) {
+      query += ' AND city LIKE ?';
+      params.push(`%${city}%`);
+    }
+
+    if (min_price) {
+      query += ' AND price >= ?';
+      params.push(parseFloat(min_price));
+    }
+
+    if (max_price) {
+      query += ' AND price <= ?';
+      params.push(parseFloat(max_price));
+    }
+
+    if (status) {
+      query += ' AND status = ?';
+      params.push(status);
+    }
+
+    if (bedrooms) {
+      query += ' AND bedrooms >= ?';
+      params.push(parseInt(bedrooms));
+    }
+
+    if (featured) {
+      query += ' AND featured = ?';
+      params.push(featured === 'true' ? 1 : 0);
+    }
+
+    const [props] = await db.query(query, params);
 
     if (props.length === 0) {
       return res.json({ properties: [] });
